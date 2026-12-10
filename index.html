@@ -66,6 +66,8 @@
         .weekdays div:nth-child(7) { color: #ed7d31; } 
         
         .calendar { flex: 1; display: grid; grid-template-columns: repeat(7, 1fr); grid-auto-rows: 1fr; gap: 0; padding: 0 3px; }
+        .calendar.four-week-view { grid-template-rows: repeat(4, minmax(0, 1fr)); }
+        .calendar.four-week-view .day { height: 20vh; min-height: 85px; }
         
         .day { background: rgba(255, 255, 255, 0.55); backdrop-filter: blur(2px); min-height: 85px; height: 14vh; padding: 3px; display: flex; flex-direction: column; cursor: pointer; box-sizing: border-box; border: 0.5px solid rgba(0,0,0,0.03); overflow: hidden; position: relative; }
         .day:active { background: rgba(255, 255, 255, 0.9) !important; }
@@ -341,6 +343,7 @@
             <div class="header-btn-row">
                 <button class="today-btn" style="color:#5b9bd5 !important; border-color:#5b9bd5 !important;" onclick="toggleBatchMode()">🌿 森休假</button>
                 <button class="today-btn" style="color:#6d5aaf !important; border-color:#c3b3ef !important; background:#fff !important;" onclick="openShiftFeeModal()">加/夜班費 <span id="hdrOtFee" style="display:none;">0</span><span id="hdrNightFee" style="display:none;">0</span></button>
+                <button class="today-btn" id="calendarViewBtn" style="color:#5b9bd5 !important; border-color:#a9cdec !important;" onclick="toggleCalendarView()">四週檢視</button>
                 <button class="today-btn" style="color:#7a6baf !important; border-color:#c3b3ef !important;" onclick="openBackupModal()">💾 備份</button>
                 <button class="today-btn search-btn" onclick="openSearchModal()">🔍 搜尋</button>
             </div>
@@ -887,6 +890,7 @@
 
         // ==================== 全域變數 ====================
         let currentDate = new Date();
+        let calendarViewMode = localStorage.getItem('calendarViewMode') === 'fourWeeks' ? 'fourWeeks' : 'month';
         let selectedDateString = "";
         let selectedEventColor = "blue";
         let tempRepeatSetting = { type: 'none', interval: 1, endType: 'none', endDate: '' };
@@ -1989,38 +1993,53 @@
                 
                 const year = currentDate.getFullYear();
                 const month = currentDate.getMonth();
-                document.getElementById('monthYear').innerText = `${year}年 ${month + 1}月`;
                 const calendarEl = document.getElementById('calendar');
+                const viewButton = document.getElementById('calendarViewBtn');
+                calendarEl.classList.toggle('four-week-view', calendarViewMode === 'fourWeeks');
+                viewButton.innerText = calendarViewMode === 'fourWeeks' ? '月檢視' : '四週檢視';
                 calendarEl.innerHTML = "";
 
-                let firstDay = new Date(year, month, 1).getDay();
-                firstDay = firstDay === 0 ? 6 : firstDay - 1;
-                const daysInMonth = new Date(year, month + 1, 0).getDate();
+                let calendarSlots = [];
+                if (calendarViewMode === 'fourWeeks') {
+                    const start = new Date(year, month, currentDate.getDate());
+                    const mondayOffset = (start.getDay() + 6) % 7;
+                    start.setDate(start.getDate() - mondayOffset);
+                    const end = new Date(start);
+                    end.setDate(end.getDate() + 27);
+                    const formatDate = date => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+                    document.getElementById('monthYear').innerText = `${start.getFullYear()}/${start.getMonth() + 1}/${start.getDate()} – ${end.getFullYear()}/${end.getMonth() + 1}/${end.getDate()}`;
+                    for (let i = 0; i < 28; i++) {
+                        const date = new Date(start);
+                        date.setDate(start.getDate() + i);
+                        calendarSlots.push({ type: date.getMonth() === month && date.getFullYear() === year ? 'current' : 'other', date: date.getDate(), dateKey: formatDate(date), dayOfWeek: date.getDay() });
+                    }
+                } else {
+                    document.getElementById('monthYear').innerText = `${year}年 ${month + 1}月`;
+                    let firstDay = new Date(year, month, 1).getDay();
+                    firstDay = firstDay === 0 ? 6 : firstDay - 1;
+                    const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+                    let prevMonthLastDate = new Date(year, month, 0).getDate();
+                    for (let i = firstDay - 1; i >= 0; i--) {
+                        let d = prevMonthLastDate - i;
+                        let m = month - 1; let y = year;
+                        if(m < 0) { m = 11; y--; }
+                        calendarSlots.push({ type: 'other', date: d, dateKey: `${y}-${(m+1).toString().padStart(2,'0')}-${d.toString().padStart(2,'0')}`, dayOfWeek: new Date(y, m, d).getDay() });
+                    }
+                    for (let i = 1; i <= daysInMonth; i++) {
+                        const dateKey = `${year}-${(month + 1).toString().padStart(2, '0')}-${i.toString().padStart(2, '0')}`;
+                        calendarSlots.push({ type: 'current', date: i, dateKey: dateKey, dayOfWeek: new Date(year, month, i).getDay() });
+                    }
+
+                    let rem = 42 - calendarSlots.length;
+                    for (let i = 1; i <= rem; i++) {
+                        let m = month + 1; let y = year;
+                        if(m > 11) { m = 0; y++; }
+                        calendarSlots.push({ type: 'other', date: i, dateKey: `${y}-${(m+1).toString().padStart(2,'0')}-${i.toString().padStart(2,'0')}`, dayOfWeek: new Date(y, m, i).getDay() });
+                    }
+                }
 
                 const realToday = new Date();
-                const isThisMonth = (realToday.getFullYear() === year && realToday.getMonth() === month);
-
-                let calendarSlots = [];
-                
-                let prevMonthLastDate = new Date(year, month, 0).getDate();
-                for (let i = firstDay - 1; i >= 0; i--) {
-                    let d = prevMonthLastDate - i;
-                    let m = month - 1; let y = year;
-                    if(m < 0) { m = 11; y--; }
-                    calendarSlots.push({ type: 'other', date: d, dateKey: `${y}-${(m+1).toString().padStart(2,'0')}-${d.toString().padStart(2,'0')}`, dayOfWeek: new Date(y, m, d).getDay() });
-                }
-                
-                for (let i = 1; i <= daysInMonth; i++) {
-                    const dateKey = `${year}-${(month + 1).toString().padStart(2, '0')}-${i.toString().padStart(2, '0')}`;
-                    calendarSlots.push({ type: 'current', date: i, dateKey: dateKey, dayOfWeek: new Date(year, month, i).getDay() });
-                }
-
-                let rem = 42 - calendarSlots.length;
-                for (let i = 1; i <= rem; i++) {
-                    let m = month + 1; let y = year;
-                    if(m > 11) { m = 0; y++; }
-                    calendarSlots.push({ type: 'other', date: i, dateKey: `${y}-${(m+1).toString().padStart(2,'0')}-${i.toString().padStart(2,'0')}`, dayOfWeek: new Date(y, m, i).getDay() });
-                }
 
                 let viewStartStr = calendarSlots[0].dateKey;
                 let viewEndStr = calendarSlots[calendarSlots.length - 1].dateKey;
@@ -2157,7 +2176,7 @@
                         if (cycleInfo.isLeft) inlineStyle += `border-left: 2.5px solid ${bColor}; `;
                         if (cycleInfo.isRight) inlineStyle += `border-right: 2.5px solid ${bColor}; `;
                         
-                        let todayHighlightClass = (isThisMonth && d === realToday.getDate() && slot.type==='current') ? "today-highlight" : "";
+                        let todayHighlightClass = (y === realToday.getFullYear() && m === realToday.getMonth() && d === realToday.getDate()) ? "today-highlight" : "";
                         let otherMonthClass = (slot.type === 'other') ? "other-month" : "";
 
                         let statBadges = getDayStatBadges(dateKey);
@@ -3129,7 +3148,14 @@
         }
 
         function changeMonth(offset) {
-            currentDate.setMonth(currentDate.getMonth() + offset);
+            if (calendarViewMode === 'fourWeeks') currentDate.setDate(currentDate.getDate() + offset * 28);
+            else currentDate.setMonth(currentDate.getMonth() + offset);
+            renderCalendar();
+        }
+
+        function toggleCalendarView() {
+            calendarViewMode = calendarViewMode === 'month' ? 'fourWeeks' : 'month';
+            localStorage.setItem('calendarViewMode', calendarViewMode);
             renderCalendar();
         }
 
