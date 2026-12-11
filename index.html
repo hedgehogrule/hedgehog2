@@ -1993,7 +1993,7 @@
             start.setDate(start.getDate() + calendarScrollWeekOffset * 7);
             const end = new Date(start);
             end.setDate(end.getDate() + 27);
-            const format = date => `${date.getFullYear()}/${date.getMonth() + 1}/${date.getDate()}`;
+            const format = date => `${date.getMonth() + 1}/${date.getDate()}`;
             document.getElementById('monthYear').innerText = `${format(start)} – ${format(end)}`;
         }
 
