@@ -187,7 +187,8 @@
         .batch-selected { background: #eef5ff !important; outline: 3px solid #5b9bd5 !important; outline-offset: -3px; box-shadow: inset 0 0 15px rgba(91,155,213,0.3) !important; z-index: 2; }
 
         .husband-off-bg .date-box { display: inline-block; width: 18px; height: 18px; line-height: 18px; text-align: center; border: 2px solid #c3b3ef; border-radius: 50%; color: #5c439c; font-weight: 900; background: rgba(195, 179, 239, 0.15); }
-        .overnight-tag { display: inline-block; padding: 1px 3px; border-radius: 4px; background: #fff0d8; color: #995500; font-size: 8px; font-weight: 900; line-height: 1.2; white-space: nowrap; }
+        .overnight-bg .date-box { display: inline-block; width: 18px; height: 18px; line-height: 18px; text-align: center; border: 2px dashed #c3b3ef; border-radius: 50%; color: #5c439c; font-weight: 900; background: rgba(195, 179, 239, 0.15); }
+        .husband-off-bg.overnight-bg .date-box { border-style: double; box-shadow: 0 0 0 2px #c3b3ef; }
         .event-item.completed { opacity: 0.35 !important; filter: grayscale(30%); } 
         
         .filter-btn {
@@ -2074,12 +2075,11 @@
                             row2Html = `<div class="day-row-2">${weekBadge} ${htmlObj.bottomHtml}</div>`;
                         }
 
-                        let husbandOffClass = savedData.husbandOff ? "husband-off-bg" : "";
+                        let husbandOffClass = `${savedData.husbandOff ? "husband-off-bg" : ""} ${savedData.overnight ? "overnight-bg" : ""}`;
                         let batchClass = (isBatchMode && batchSelectedDates.has(dateKey)) ? "batch-selected" : "";
 
                         let holidayName = twHolidays[dateKey];
                         let holidayHtml = holidayName ? `<span class="holiday-text">${holidayName}</span>` : "";
-                        let overnightHtml = savedData.overnight ? `<span class="overnight-tag">外宿</span>` : "";
 
                         calendarEl.innerHTML += `
                             <div class="day ${todayHighlightClass} ${otherMonthClass} ${husbandOffClass} ${batchClass}" style="${inlineStyle}" onclick="handleDayClick('${dateKey}', '${y}年${m+1}月${d}日')">
@@ -2090,7 +2090,6 @@
                                             <span class="${dateClass}">${d}</span>
                                             ${holidayHtml}
                                         </div>
-                                        ${overnightHtml}
                                     </div>
                                     ${htmlObj.topHtml}
                                 </div>
