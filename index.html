@@ -181,10 +181,13 @@
         .repeat-row label { margin-bottom: 0; font-size: 14px; color: #555; }
         .repeat-summary { background: #f8f9fa; border-radius: 8px; padding: 10px; border-left: 4px solid #5b9bd5; margin-top: 10px; }
 
-        .batch-bar { display: none; position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: rgba(255,255,255,0.95); padding: 10px 20px; border-radius: 30px; box-shadow: 0 4px 15px rgba(0,0,0,0.2); z-index: 100; align-items: center; gap: 15px; border: 2px solid #5b9bd5; backdrop-filter: blur(5px); }
+        .batch-bar { display: none; position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: rgba(255,255,255,0.95); padding: 8px 12px; border-radius: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.2); z-index: 100; align-items: center; justify-content: center; gap: 8px; border: 2px solid #5b9bd5; backdrop-filter: blur(5px); box-sizing: border-box; max-width: calc(100% - 16px); }
+        .batch-bar select { max-width: 88px; padding: 5px 4px; border: 1px solid #cbd8e4; border-radius: 7px; background: #fff; color: #555; font: inherit; font-size: 12px; font-weight: 800; }
+        @media (max-width: 480px) { .batch-bar { width: calc(100% - 16px); flex-wrap: wrap; gap: 6px; padding: 7px; } .batch-bar > span { flex: 1; text-align: center; } }
         .batch-selected { background: #eef5ff !important; outline: 3px solid #5b9bd5 !important; outline-offset: -3px; box-shadow: inset 0 0 15px rgba(91,155,213,0.3) !important; z-index: 2; }
 
         .husband-off-bg .date-box { display: inline-block; width: 18px; height: 18px; line-height: 18px; text-align: center; border: 2px solid #c3b3ef; border-radius: 50%; color: #5c439c; font-weight: 900; background: rgba(195, 179, 239, 0.15); }
+        .overnight-tag { display: inline-block; padding: 1px 3px; border-radius: 4px; background: #fff0d8; color: #995500; font-size: 8px; font-weight: 900; line-height: 1.2; white-space: nowrap; }
         .event-item.completed { opacity: 0.35 !important; filter: grayscale(30%); } 
         
         .filter-btn {
@@ -361,9 +364,10 @@
     <div class="calendar" id="calendar"></div>
 
     <div class="batch-bar" id="batchBar">
-        <span style="font-weight:bold; color:#5b9bd5; font-size:14px; white-space:nowrap;">🌿 森休假 | <span id="batchCount" style="font-size:18px;">0</span> 天</span>
-        <button class="btn" style="padding: 6px 12px; font-size: 13px; background: #f1f1f1; color: #666;" onclick="cancelBatchMode()">取消</button>
-        <button class="btn" style="padding: 6px 12px; font-size: 13px; background: #ff6b81; color: white;" onclick="saveBatchHusbandOff()">✓ 確認排休</button>
+        <span id="batchModeSummary" style="font-weight:bold; color:#5b9bd5; font-size:13px; white-space:nowrap;">🌿 排休 | <span id="batchCount" style="font-size:17px;">0</span> 天</span>
+        <select id="batchMarkType" onchange="setBatchMarkType(this.value)" aria-label="選擇標記類型"><option value="husbandOff">排休</option><option value="overnight">外宿</option></select>
+        <button class="btn" style="padding: 6px 9px; font-size: 12px; background: #f1f1f1; color: #666;" onclick="cancelBatchMode()">取消</button>
+        <button class="btn" id="saveBatchMarkBtn" style="padding: 6px 9px; font-size: 12px; background: #ff6b81; color: white; white-space:nowrap;" onclick="saveBatchMark()">✓ 確認排休</button>
     </div>
 
     <div class="modal" id="searchModal" style="z-index: 50;">
@@ -907,6 +911,7 @@
 
         let isBatchMode = false;
         let batchSelectedDates = new Set();
+        let batchMarkType = 'husbandOff';
 
         let tempCompletedMonths = [];
 
@@ -1687,22 +1692,40 @@
         }
 
         // ==================== 班表相關 ====================
+        function getBatchVisibleDateKeys() {
+            if (!calendarRangeStart) return [];
+            const start = new Date(calendarRangeStart);
+            start.setDate(start.getDate() + calendarScrollWeekOffset * 7);
+            return Array.from({ length: 35 }, (_, index) => {
+                const date = new Date(start);
+                date.setDate(start.getDate() + index);
+                return formatDateLocal(date);
+            });
+        }
+
+        function loadBatchMarkDates() {
+            batchSelectedDates.clear();
+            getBatchVisibleDateKeys().forEach(dateKey => {
+                if (calendarData[dateKey]?.[batchMarkType]) batchSelectedDates.add(dateKey);
+            });
+            const label = batchMarkType === 'overnight' ? '外宿' : '排休';
+            document.getElementById('batchMarkType').value = batchMarkType;
+            document.getElementById('batchModeSummary').innerHTML = `🌿 ${label} | <span id="batchCount" style="font-size:17px;">${batchSelectedDates.size}</span> 天`;
+            document.getElementById('saveBatchMarkBtn').innerText = `✓ 確認${label}`;
+        }
+
         function toggleBatchMode() {
             if (isBatchMode) { cancelBatchMode(); return; }
-            isBatchMode = true; batchSelectedDates.clear();
-            
-            const year = currentDate.getFullYear();
-            const month = currentDate.getMonth();
-            const daysInMonth = new Date(year, month + 1, 0).getDate();
-            
-            for (let d = 1; d <= daysInMonth; d++) {
-                const dateKey = `${year}-${(month + 1).toString().padStart(2, '0')}-${d.toString().padStart(2, '0')}`;
-                if (calendarData[dateKey] && calendarData[dateKey].husbandOff) {
-                    batchSelectedDates.add(dateKey);
-                }
-            }
+            isBatchMode = true;
+            batchMarkType = 'husbandOff';
+            loadBatchMarkDates();
             document.getElementById('batchBar').style.display = 'flex';
-            document.getElementById('batchCount').innerText = batchSelectedDates.size;
+            renderCalendar();
+        }
+
+        function setBatchMarkType(type) {
+            batchMarkType = type === 'overnight' ? 'overnight' : 'husbandOff';
+            loadBatchMarkDates();
             renderCalendar();
         }
 
@@ -1725,35 +1748,26 @@
             openModal(dateKey, displayDate);
         }
 
-        function saveBatchHusbandOff() {
-            if (batchSelectedDates.size === 0) { alert('請至少選取一天！'); return; }
-            if (!confirm(`確定要將 ${batchSelectedDates.size} 天標記為老公休假日嗎？\n\n⚠️ 未選取的天數將會取消休假標記。`)) return;
-            
-            const year = currentDate.getFullYear();
-            const month = currentDate.getMonth();
-            const daysInMonth = new Date(year, month + 1, 0).getDate();
-            
-            for (let d = 1; d <= daysInMonth; d++) {
-                const dateKey = `${year}-${(month + 1).toString().padStart(2, '0')}-${d.toString().padStart(2, '0')}`;
+        function saveBatchMark() {
+            const dateKeys = getBatchVisibleDateKeys();
+            const label = batchMarkType === 'overnight' ? '外宿' : '老公休假日';
+            if (batchSelectedDates.size === 0 && !dateKeys.some(dateKey => calendarData[dateKey]?.[batchMarkType])) { alert('請至少選取一天！'); return; }
+            if (!confirm(`確定要將 ${batchSelectedDates.size} 天標記為${label}嗎？\n\n未選取的日期會取消${label}標記。`)) return;
+
+            dateKeys.forEach(dateKey => {
                 if (batchSelectedDates.has(dateKey)) {
                     if (!calendarData[dateKey]) calendarData[dateKey] = {};
-                    calendarData[dateKey].husbandOff = true;
-                } else {
-                    if (calendarData[dateKey]) {
-                        calendarData[dateKey].husbandOff = false;
-                        if (!calendarData[dateKey].shift && 
-                            (!calendarData[dateKey].events || calendarData[dateKey].events.length === 0) &&
-                            (!calendarData[dateKey].shiftHistory || calendarData[dateKey].shiftHistory.length === 0)) {
-                            delete calendarData[dateKey];
-                        }
-                    }
+                    calendarData[dateKey][batchMarkType] = true;
+                } else if (calendarData[dateKey]) {
+                    delete calendarData[dateKey][batchMarkType];
+                    if (Object.keys(calendarData[dateKey]).length === 0) delete calendarData[dateKey];
                 }
-            }
-            
+            });
+
             localStorage.setItem('myCustomCalendar8', JSON.stringify(calendarData));
             const count = batchSelectedDates.size;
             cancelBatchMode();
-            alert(`✅ 已成功標記 ${count} 天為老公休假日！`);
+            alert(`✅ 已成功標記 ${count} 天為${label}！`);
         }
 
         // 「＋附加」模式：開啟時,點班別鈕會加在現有班別後面而非取代
@@ -2065,6 +2079,7 @@
 
                         let holidayName = twHolidays[dateKey];
                         let holidayHtml = holidayName ? `<span class="holiday-text">${holidayName}</span>` : "";
+                        let overnightHtml = savedData.overnight ? `<span class="overnight-tag">外宿</span>` : "";
 
                         calendarEl.innerHTML += `
                             <div class="day ${todayHighlightClass} ${otherMonthClass} ${husbandOffClass} ${batchClass}" style="${inlineStyle}" onclick="handleDayClick('${dateKey}', '${y}年${m+1}月${d}日')">
@@ -2075,6 +2090,7 @@
                                             <span class="${dateClass}">${d}</span>
                                             ${holidayHtml}
                                         </div>
+                                        ${overnightHtml}
                                     </div>
                                     ${htmlObj.topHtml}
                                 </div>
@@ -3262,6 +3278,14 @@
                                 color: 'green'
                             });
                         }
+                    }
+                });
+            }
+
+            if (keyword.includes('外宿')) {
+                dateKeys.forEach(dateKey => {
+                    if (calendarData[dateKey]?.overnight) {
+                        results.push({ type: '外宿', title: '🏠 外宿', date: dateKey, endDate: dateKey, matchField: '標籤', id: 'overnight_' + dateKey, color: 'orange' });
                     }
                 });
             }
