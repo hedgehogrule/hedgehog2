@@ -898,6 +898,10 @@
         } catch(e) {
             globalStats = { hours: [], annualLeave: [], makeup: [], nightFee: [], hoursReconciliationId: null };
         }
+        if (globalStats.hours.some(item => item.desc === '加班(補休)')) {
+            globalStats.hours = globalStats.hours.map(item => item.desc === '加班(補休)' ? { ...item, desc: '加班' } : item);
+            localStorage.setItem('myCustomCalendarStats8', JSON.stringify(globalStats));
+        }
         
         let currentStatType = 'hours';
         let currentMonthNightFees = []; 
@@ -1575,7 +1579,6 @@
                     }
                 } else {
                     record.fee = 0;
-                    record.desc = '加班(補休)';
                 }
             } else {
                 record.fee = 0;
