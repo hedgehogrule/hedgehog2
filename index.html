@@ -119,7 +119,7 @@
         .bg-orange { background: #ffa67c; }
 
         .day-row-2 { display: flex; width: 100%; margin-bottom: 2px; min-height: 14px; align-items: center; gap: 3px; }
-        .week-badge { width: 16px; height: 16px; padding: 0; border: none; background: #5b9bd5; color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 8px; font-weight: bold; line-height: 1; box-shadow: 0 1px 2px rgba(0,0,0,0.15); flex-shrink: 0; font-family: 'Helvetica Neue', Arial, sans-serif; cursor: pointer; }
+        .week-badge { width: 13px; height: 13px; background: #5b9bd5; color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 8px; font-weight: bold; line-height: 1; box-shadow: 0 1px 2px rgba(0,0,0,0.15); flex-shrink: 0; font-family: 'Helvetica Neue', Arial, sans-serif; }
         
         .bottom-tags-wrap { display: flex; flex-wrap: wrap; gap: 2px; width: 100%; align-items: center; }
         .shift-badge { font-size: 13px; font-weight: bold; padding: 1px 4px; border-radius: 4px; white-space: nowrap; height: 14px; line-height: 12px; flex-shrink: 0; letter-spacing: -0.2px; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }        
@@ -345,6 +345,7 @@
             </div>
             <div class="header-btn-row">
                 <button class="today-btn" style="color:#5b9bd5 !important; border-color:#5b9bd5 !important;" onclick="toggleBatchMode()">🌿 森休假</button>
+                <button class="today-btn" style="color:#5c439c !important; border-color:#c3b3ef !important;" onclick="openShiftCycleModal()">🔢 班號設定</button>
                 <button class="today-btn" style="color:#6d5aaf !important; border-color:#c3b3ef !important; background:#fff !important;" onclick="openShiftFeeModal()">加/夜班費 <span id="hdrOtFee" style="display:none;">0</span><span id="hdrNightFee" style="display:none;">0</span></button>
                 <button class="today-btn" style="color:#7a6baf !important; border-color:#c3b3ef !important;" onclick="openBackupModal()">💾 備份</button>
                 <button class="today-btn search-btn" onclick="openSearchModal()">🔍 搜尋</button>
@@ -369,6 +370,27 @@
         <select id="batchMarkType" onchange="setBatchMarkType(this.value)" aria-label="選擇標記類型"><option value="husbandOff">排休</option><option value="overnight">外宿</option></select>
         <button class="btn" style="padding: 6px 9px; font-size: 12px; background: #f1f1f1; color: #666;" onclick="cancelBatchMode()">取消</button>
         <button class="btn" id="saveBatchMarkBtn" style="padding: 6px 9px; font-size: 12px; background: #ff6b81; color: white; white-space:nowrap;" onclick="saveBatchMark()">✓ 確認排休</button>
+    </div>
+
+    <div class="modal" id="shiftCycleModal" style="z-index:60;">
+        <div class="modal-content" style="height:auto; max-height:100vh; padding:20px 16px 30px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <h3 style="margin:0; font-size:19px; color:#5c439c;">🔢 班號設定</h3>
+                <button onclick="closeShiftCycleModal()" style="background:none; border:none; font-size:24px; color:#999; cursor:pointer;">✕</button>
+            </div>
+            <div style="font-size:13px; color:#777; line-height:1.5; margin-bottom:14px;">選擇週別並輸入目前實際 run 到的號碼，從該週起每週自動接續；41 號後回到 1 號。</div>
+            <label style="display:block; font-size:13px; font-weight:800; color:#666; margin-bottom:10px;">從哪一週開始
+                <input id="shiftCycleDateInput" type="date" onchange="updateShiftCycleNumberInput()" style="display:block; width:100%; box-sizing:border-box; margin-top:4px; padding:9px; border:1px solid #ddd; border-radius:8px; font:inherit;">
+            </label>
+            <label style="display:block; font-size:13px; font-weight:800; color:#666; margin-bottom:14px;">目前 run 到幾號（1–41）
+                <input id="shiftCycleNumberInput" type="number" min="1" max="41" step="1" inputmode="numeric" style="display:block; width:100%; box-sizing:border-box; margin-top:4px; padding:9px; border:1px solid #ddd; border-radius:8px; font:inherit;">
+            </label>
+            <div style="display:flex; gap:8px;">
+                <button id="clearShiftCycleOverrideBtn" onclick="clearShiftCycleOverride()" style="display:none; flex:1; border:1px solid #ddd; border-radius:8px; padding:9px; background:#fff; color:#777; font:inherit; font-weight:800;">清除本週設定</button>
+                <button onclick="closeShiftCycleModal()" style="flex:1; border:1px solid #ddd; border-radius:8px; padding:9px; background:#f4f4f4; color:#666; font:inherit; font-weight:800;">取消</button>
+                <button onclick="saveShiftCycleOverride()" style="flex:1; border:none; border-radius:8px; padding:9px; background:#7a6baf; color:#fff; font:inherit; font-weight:800;">儲存</button>
+            </div>
+        </div>
     </div>
 
     <div class="modal" id="searchModal" style="z-index: 50;">
@@ -875,17 +897,58 @@
             return { shift: shiftPatterns[idx][dayW === 0 ? 6 : dayW - 1], weekNumber: idx + 1 };
         }
 
-        function setShiftCycleNumber(weekStart, currentNumber) {
-            const input = prompt(`請設定 ${weekStart} 這週的班號（1～${shiftPatterns.length}）。後續每週會依序自動接續；輸入 0 可移除此週設定。`, String(currentNumber));
-            if (input === null) return;
-            const value = Number(input.trim());
-            if (!Number.isInteger(value) || value < 0 || value > shiftPatterns.length) {
-                alert(`請輸入 1～${shiftPatterns.length} 的整數；輸入 0 可移除此週設定。`);
+        function getShiftWeekKey(dateValue) {
+            if (!dateValue) return '';
+            const date = parseDateLocal(dateValue);
+            date.setDate(date.getDate() - ((date.getDay() + 6) % 7));
+            return formatDateLocal(date);
+        }
+
+        function openShiftCycleModal() {
+            if (!calendarRangeStart) return;
+            const visibleStart = new Date(calendarRangeStart);
+            visibleStart.setDate(visibleStart.getDate() + calendarScrollWeekOffset * 7);
+            document.getElementById('shiftCycleDateInput').value = formatDateLocal(visibleStart);
+            updateShiftCycleNumberInput();
+            document.getElementById('shiftCycleModal').style.display = 'flex';
+        }
+
+        function closeShiftCycleModal() {
+            document.getElementById('shiftCycleModal').style.display = 'none';
+        }
+
+        function updateShiftCycleNumberInput() {
+            const dateInput = document.getElementById('shiftCycleDateInput');
+            const weekKey = getShiftWeekKey(dateInput.value);
+            if (!weekKey) return;
+            dateInput.value = weekKey;
+            const [year, month, day] = weekKey.split('-').map(Number);
+            const weekNumber = getAutoShift(year, month - 1, day).weekNumber;
+            const numberInput = document.getElementById('shiftCycleNumberInput');
+            numberInput.max = shiftPatterns.length;
+            numberInput.value = weekNumber;
+            document.getElementById('clearShiftCycleOverrideBtn').style.display = Object.prototype.hasOwnProperty.call(shiftCycleOverrides, weekKey) ? 'block' : 'none';
+        }
+
+        function saveShiftCycleOverride() {
+            const weekKey = getShiftWeekKey(document.getElementById('shiftCycleDateInput').value);
+            const value = Number(document.getElementById('shiftCycleNumberInput').value);
+            if (!weekKey || !Number.isInteger(value) || value < 1 || value > shiftPatterns.length) {
+                alert(`請輸入 1～${shiftPatterns.length} 的整數班號。`);
                 return;
             }
-            if (value === 0) delete shiftCycleOverrides[weekStart];
-            else shiftCycleOverrides[weekStart] = value;
+            shiftCycleOverrides[weekKey] = value;
             localStorage.setItem('shiftCycleOverrides1', JSON.stringify(shiftCycleOverrides));
+            closeShiftCycleModal();
+            renderCalendar();
+        }
+
+        function clearShiftCycleOverride() {
+            const weekKey = getShiftWeekKey(document.getElementById('shiftCycleDateInput').value);
+            if (!weekKey || !Object.prototype.hasOwnProperty.call(shiftCycleOverrides, weekKey)) return;
+            delete shiftCycleOverrides[weekKey];
+            localStorage.setItem('shiftCycleOverrides1', JSON.stringify(shiftCycleOverrides));
+            closeShiftCycleModal();
             renderCalendar();
         }
 
@@ -2080,7 +2143,7 @@
                             });
                         }
                         
-                        let weekBadge = (dayOfWeek === 1) ? `<button type="button" class="week-badge" title="點擊設定本週班號，後續週數會自動接續" onclick="event.stopPropagation(); setShiftCycleNumber('${dateKey}', ${autoInfo.weekNumber})">${autoInfo.weekNumber}</button>` : ``;
+                        let weekBadge = (dayOfWeek === 1) ? `<div class="week-badge">${autoInfo.weekNumber}</div>` : ``;
                         
                         let bColor = cycleBorderColors[cycleInfo.idx % 4];
                         let inlineStyle = "";
