@@ -810,6 +810,10 @@
             ["D", "D", "D", "D", "D", "OFF", "OFF"],         ["D", "D", "D", "D", "D", "OFF", "OFF"],
             ["D", "D", "D", "D", "D", "OFF", "OFF"],
             ["D", "D", "D", "D", "D", "OFF", "OFF"],
+            ["D", "D", "D", "D", "D", "OFF", "OFF"],
+            ["D", "D", "D", "D", "D", "OFF", "OFF"],
+            ["D", "D", "D", "D", "D", "OFF", "OFF"],
+            ["D", "D", "D", "D", "D", "OFF", "OFF"],
             ["D", "D", "D", "D", "D", "OFF", "OFF"]
         ];
 
@@ -995,6 +999,10 @@
         try {
             const savedTotal = Number(localStorage.getItem('shiftCycleTotal1'));
             if (Number.isInteger(savedTotal) && savedTotal >= 1 && savedTotal <= shiftPatterns.length) shiftCycleTotal = savedTotal;
+            if (savedTotal === 37 && shiftPatterns.length === 41) {
+                shiftCycleTotal = 41;
+                localStorage.setItem('shiftCycleTotal1', '41');
+            }
         } catch (e) {}
         let selectedDateString = "";
         let selectedEventColor = "blue";
