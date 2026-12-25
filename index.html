@@ -341,14 +341,14 @@
         <div class="header-center-wrap">
             <div class="header-title-row">
                 <h2 id="monthYear"></h2>
-                <button class="today-btn" style="color:#7a6baf !important; border-color:#c3b3ef !important; background:#fff !important; font-size:10px !important; padding:3px 5px !important;" onclick="openShortNotesModal()">📝 短期記事</button>
+                <button class="today-btn search-btn" style="font-size:9px !important; padding:2px 4px !important;" onclick="openSearchModal()">🔍 搜尋</button>
+                <button class="today-btn" style="color:#5c439c !important; border-color:#c3b3ef !important; font-size:9px !important; padding:2px 4px !important;" onclick="openShiftCycleModal()">🔢 班號設定</button>
             </div>
             <div class="header-btn-row">
                 <button class="today-btn" style="color:#5b9bd5 !important; border-color:#5b9bd5 !important;" onclick="toggleBatchMode()">🌿 森休假</button>
-                <button class="today-btn" style="color:#5c439c !important; border-color:#c3b3ef !important;" onclick="openShiftCycleModal()">🔢 班號設定</button>
+                <button class="today-btn" style="color:#7a6baf !important; border-color:#c3b3ef !important; background:#fff !important; font-size:10px !important; padding:3px 5px !important;" onclick="openShortNotesModal()">📝 短期記事</button>
                 <button class="today-btn" style="color:#6d5aaf !important; border-color:#c3b3ef !important; background:#fff !important;" onclick="openShiftFeeModal()">加/夜班費 <span id="hdrOtFee" style="display:none;">0</span><span id="hdrNightFee" style="display:none;">0</span></button>
                 <button class="today-btn" style="color:#7a6baf !important; border-color:#c3b3ef !important;" onclick="openBackupModal()">💾 備份</button>
-                <button class="today-btn search-btn" onclick="openSearchModal()">🔍 搜尋</button>
             </div>
             <div class="header-stats">
                 <div class="stat-box" onclick="openStatsModal('hours')">⏳ 時數 <span id="hdrHours">0</span></div>
@@ -378,12 +378,15 @@
                 <h3 style="margin:0; font-size:19px; color:#5c439c;">🔢 班號設定</h3>
                 <button onclick="closeShiftCycleModal()" style="background:none; border:none; font-size:24px; color:#999; cursor:pointer;">✕</button>
             </div>
-            <div style="font-size:13px; color:#777; line-height:1.5; margin-bottom:14px;">選擇週別並輸入目前實際 run 到的號碼，從該週起每週自動接續；41 號後回到 1 號。</div>
+            <div style="font-size:13px; color:#777; line-height:1.5; margin-bottom:14px;">設定某週目前 run 到的班號和循環總號數，從該週起每週自動接續。</div>
             <label style="display:block; font-size:13px; font-weight:800; color:#666; margin-bottom:10px;">從哪一週開始
                 <input id="shiftCycleDateInput" type="date" onchange="updateShiftCycleNumberInput()" style="display:block; width:100%; box-sizing:border-box; margin-top:4px; padding:9px; border:1px solid #ddd; border-radius:8px; font:inherit;">
             </label>
-            <label style="display:block; font-size:13px; font-weight:800; color:#666; margin-bottom:14px;">目前 run 到幾號（1–41）
-                <input id="shiftCycleNumberInput" type="number" min="1" max="41" step="1" inputmode="numeric" style="display:block; width:100%; box-sizing:border-box; margin-top:4px; padding:9px; border:1px solid #ddd; border-radius:8px; font:inherit;">
+            <label style="display:block; font-size:13px; font-weight:800; color:#666; margin-bottom:10px;">那週是 run 幾號班
+                <input id="shiftCycleNumberInput" type="number" min="1" step="1" inputmode="numeric" style="display:block; width:100%; box-sizing:border-box; margin-top:4px; padding:9px; border:1px solid #ddd; border-radius:8px; font:inherit;">
+            </label>
+            <label style="display:block; font-size:13px; font-weight:800; color:#666; margin-bottom:14px;">目前總共會到幾號
+                <input id="shiftCycleTotalInput" type="number" min="1" max="41" step="1" inputmode="numeric" onchange="updateShiftCycleNumberLimit()" style="display:block; width:100%; box-sizing:border-box; margin-top:4px; padding:9px; border:1px solid #ddd; border-radius:8px; font:inherit;">
             </label>
             <div style="display:flex; gap:8px;">
                 <button id="clearShiftCycleOverrideBtn" onclick="clearShiftCycleOverride()" style="display:none; flex:1; border:1px solid #ddd; border-radius:8px; padding:9px; background:#fff; color:#777; font:inherit; font-weight:800;">清除本週設定</button>
