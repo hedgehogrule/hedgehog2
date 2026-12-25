@@ -890,12 +890,12 @@
                 const anchorKey = priorOverrides[priorOverrides.length - 1];
                 const anchorDate = parseDateLocal(anchorKey);
                 const weeksDiff = Math.round((targetMon - anchorDate) / 864e5 / 7);
-                idx = ((Number(shiftCycleOverrides[anchorKey]) - 1 + weeksDiff) % shiftPatterns.length + shiftPatterns.length) % shiftPatterns.length;
+                idx = ((Number(shiftCycleOverrides[anchorKey]) - 1 + weeksDiff) % shiftCycleTotal + shiftCycleTotal) % shiftCycleTotal;
             } else {
                 let ref = new Date(2026, 6, 6);
                 let weeksDiff = Math.floor(Math.round((targetMon - ref) / 864e5) / 7);
-                idx = (13 + weeksDiff) % shiftPatterns.length;
-                if (idx < 0) idx += shiftPatterns.length;
+                idx = (13 + weeksDiff) % shiftCycleTotal;
+                if (idx < 0) idx += shiftCycleTotal;
             }
             return { shift: shiftPatterns[idx][dayW === 0 ? 6 : dayW - 1], weekNumber: idx + 1 };
         }
@@ -912,6 +912,7 @@
             const visibleStart = new Date(calendarRangeStart);
             visibleStart.setDate(visibleStart.getDate() + calendarScrollWeekOffset * 7);
             document.getElementById('shiftCycleDateInput').value = formatDateLocal(visibleStart);
+            document.getElementById('shiftCycleTotalInput').value = shiftCycleTotal;
             updateShiftCycleNumberInput();
             document.getElementById('shiftCycleModal').style.display = 'flex';
         }
@@ -928,19 +929,29 @@
             const [year, month, day] = weekKey.split('-').map(Number);
             const weekNumber = getAutoShift(year, month - 1, day).weekNumber;
             const numberInput = document.getElementById('shiftCycleNumberInput');
-            numberInput.max = shiftPatterns.length;
+            numberInput.max = shiftCycleTotal;
             numberInput.value = weekNumber;
             document.getElementById('clearShiftCycleOverrideBtn').style.display = Object.prototype.hasOwnProperty.call(shiftCycleOverrides, weekKey) ? 'block' : 'none';
+        }
+
+        function updateShiftCycleNumberLimit() {
+            const value = Number(document.getElementById('shiftCycleTotalInput').value);
+            if (Number.isInteger(value) && value >= 1 && value <= shiftPatterns.length) {
+                document.getElementById('shiftCycleNumberInput').max = value;
+            }
         }
 
         function saveShiftCycleOverride() {
             const weekKey = getShiftWeekKey(document.getElementById('shiftCycleDateInput').value);
             const value = Number(document.getElementById('shiftCycleNumberInput').value);
-            if (!weekKey || !Number.isInteger(value) || value < 1 || value > shiftPatterns.length) {
-                alert(`請輸入 1～${shiftPatterns.length} 的整數班號。`);
+            const total = Number(document.getElementById('shiftCycleTotalInput').value);
+            if (!weekKey || !Number.isInteger(total) || total < 1 || total > shiftPatterns.length || !Number.isInteger(value) || value < 1 || value > total) {
+                alert(`請輸入有效資料：run 班號需在 1～總號數內，總號數最多 ${shiftPatterns.length}。`);
                 return;
             }
+            shiftCycleTotal = total;
             shiftCycleOverrides[weekKey] = value;
+            localStorage.setItem('shiftCycleTotal1', String(shiftCycleTotal));
             localStorage.setItem('shiftCycleOverrides1', JSON.stringify(shiftCycleOverrides));
             closeShiftCycleModal();
             renderCalendar();
@@ -977,6 +988,11 @@
         let calendarScrollWeekOffset = 4;
         let shiftCycleOverrides = {};
         try { shiftCycleOverrides = JSON.parse(localStorage.getItem('shiftCycleOverrides1')) || {}; } catch (e) {}
+        let shiftCycleTotal = shiftPatterns.length;
+        try {
+            const savedTotal = Number(localStorage.getItem('shiftCycleTotal1'));
+            if (Number.isInteger(savedTotal) && savedTotal >= 1 && savedTotal <= shiftPatterns.length) shiftCycleTotal = savedTotal;
+        } catch (e) {}
         let selectedDateString = "";
         let selectedEventColor = "blue";
         let tempRepeatSetting = { type: 'none', interval: 1, endType: 'none', endDate: '' };
@@ -3187,7 +3203,8 @@
                         immediateNotes: localStorage.getItem('immediateNotes1'),
                         iconLegend: localStorage.getItem('iconLegend1'),
                         payroll: localStorage.getItem('payrollRecords1'),
-                        shiftCycleOverrides: localStorage.getItem('shiftCycleOverrides1')
+                        shiftCycleOverrides: localStorage.getItem('shiftCycleOverrides1'),
+                        shiftCycleTotal: localStorage.getItem('shiftCycleTotal1')
                     },
                     photos: {}
                 };
@@ -3245,6 +3262,7 @@
                     if (backup.extras.iconLegend) localStorage.setItem('iconLegend1', backup.extras.iconLegend);
                     if (backup.extras.payroll) localStorage.setItem('payrollRecords1', backup.extras.payroll);
                     if (backup.extras.shiftCycleOverrides) localStorage.setItem('shiftCycleOverrides1', backup.extras.shiftCycleOverrides);
+                    if (backup.extras.shiftCycleTotal) localStorage.setItem('shiftCycleTotal1', backup.extras.shiftCycleTotal);
                 }
                 
                 if (backup.photos) {
