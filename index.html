@@ -119,7 +119,7 @@
         .bg-orange { background: #ffa67c; }
 
         .day-row-2 { display: flex; width: 100%; margin-bottom: 2px; min-height: 14px; align-items: center; gap: 3px; }
-        .week-badge { width: 13px; height: 13px; background: #5b9bd5; color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 8px; font-weight: bold; line-height: 1; box-shadow: 0 1px 2px rgba(0,0,0,0.15); flex-shrink: 0; font-family: 'Helvetica Neue', Arial, sans-serif; }
+        .week-badge { width: 16px; height: 16px; padding: 0; border: none; background: #5b9bd5; color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 8px; font-weight: bold; line-height: 1; box-shadow: 0 1px 2px rgba(0,0,0,0.15); flex-shrink: 0; font-family: 'Helvetica Neue', Arial, sans-serif; cursor: pointer; }
         
         .bottom-tags-wrap { display: flex; flex-wrap: wrap; gap: 2px; width: 100%; align-items: center; }
         .shift-badge { font-size: 13px; font-weight: bold; padding: 1px 4px; border-radius: 4px; white-space: nowrap; height: 14px; line-height: 12px; flex-shrink: 0; letter-spacing: -0.2px; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }        
@@ -858,11 +858,35 @@
             let dayW = target.getDay(); 
             let diff = dayW === 0 ? -6 : 1 - dayW;
             let targetMon = new Date(y, m, d + diff);
-            let ref = new Date(2026, 6, 6); 
-            let weeksDiff = Math.floor(Math.round((targetMon - ref) / 864e5) / 7);
-            let idx = (13 + weeksDiff) % shiftPatterns.length;
-            if (idx < 0) idx += shiftPatterns.length;
+            const weekKey = formatDateLocal(targetMon);
+            const priorOverrides = Object.keys(shiftCycleOverrides).filter(key => key <= weekKey).sort();
+            let idx;
+            if (priorOverrides.length) {
+                const anchorKey = priorOverrides[priorOverrides.length - 1];
+                const anchorDate = parseDateLocal(anchorKey);
+                const weeksDiff = Math.round((targetMon - anchorDate) / 864e5 / 7);
+                idx = ((Number(shiftCycleOverrides[anchorKey]) - 1 + weeksDiff) % shiftPatterns.length + shiftPatterns.length) % shiftPatterns.length;
+            } else {
+                let ref = new Date(2026, 6, 6);
+                let weeksDiff = Math.floor(Math.round((targetMon - ref) / 864e5) / 7);
+                idx = (13 + weeksDiff) % shiftPatterns.length;
+                if (idx < 0) idx += shiftPatterns.length;
+            }
             return { shift: shiftPatterns[idx][dayW === 0 ? 6 : dayW - 1], weekNumber: idx + 1 };
+        }
+
+        function setShiftCycleNumber(weekStart, currentNumber) {
+            const input = prompt(`請設定 ${weekStart} 這週的班號（1～${shiftPatterns.length}）。後續每週會依序自動接續；輸入 0 可移除此週設定。`, String(currentNumber));
+            if (input === null) return;
+            const value = Number(input.trim());
+            if (!Number.isInteger(value) || value < 0 || value > shiftPatterns.length) {
+                alert(`請輸入 1～${shiftPatterns.length} 的整數；輸入 0 可移除此週設定。`);
+                return;
+            }
+            if (value === 0) delete shiftCycleOverrides[weekStart];
+            else shiftCycleOverrides[weekStart] = value;
+            localStorage.setItem('shiftCycleOverrides1', JSON.stringify(shiftCycleOverrides));
+            renderCalendar();
         }
 
         function getCycleInfo(y, m, d) {
@@ -885,6 +909,8 @@
         let currentDate = new Date();
         let calendarRangeStart = null;
         let calendarScrollWeekOffset = 4;
+        let shiftCycleOverrides = {};
+        try { shiftCycleOverrides = JSON.parse(localStorage.getItem('shiftCycleOverrides1')) || {}; } catch (e) {}
         let selectedDateString = "";
         let selectedEventColor = "blue";
         let tempRepeatSetting = { type: 'none', interval: 1, endType: 'none', endDate: '' };
@@ -2054,7 +2080,7 @@
                             });
                         }
                         
-                        let weekBadge = (dayOfWeek === 1) ? `<div class="week-badge">${autoInfo.weekNumber}</div>` : ``;
+                        let weekBadge = (dayOfWeek === 1) ? `<button type="button" class="week-badge" title="點擊設定本週班號，後續週數會自動接續" onclick="event.stopPropagation(); setShiftCycleNumber('${dateKey}', ${autoInfo.weekNumber})">${autoInfo.weekNumber}</button>` : ``;
                         
                         let bColor = cycleBorderColors[cycleInfo.idx % 4];
                         let inlineStyle = "";
@@ -3094,7 +3120,8 @@
                         shortNotes: localStorage.getItem('shortNotes1'),
                         immediateNotes: localStorage.getItem('immediateNotes1'),
                         iconLegend: localStorage.getItem('iconLegend1'),
-                        payroll: localStorage.getItem('payrollRecords1')
+                        payroll: localStorage.getItem('payrollRecords1'),
+                        shiftCycleOverrides: localStorage.getItem('shiftCycleOverrides1')
                     },
                     photos: {}
                 };
@@ -3151,6 +3178,7 @@
                     if (backup.extras.immediateNotes) localStorage.setItem('immediateNotes1', backup.extras.immediateNotes);
                     if (backup.extras.iconLegend) localStorage.setItem('iconLegend1', backup.extras.iconLegend);
                     if (backup.extras.payroll) localStorage.setItem('payrollRecords1', backup.extras.payroll);
+                    if (backup.extras.shiftCycleOverrides) localStorage.setItem('shiftCycleOverrides1', backup.extras.shiftCycleOverrides);
                 }
                 
                 if (backup.photos) {
