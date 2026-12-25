@@ -383,7 +383,8 @@
                 <input id="shiftCycleDateInput" type="date" onchange="updateShiftCycleNumberInput()" style="display:block; width:100%; box-sizing:border-box; margin-top:4px; padding:9px; border:1px solid #ddd; border-radius:8px; font:inherit;">
             </label>
             <label style="display:block; font-size:13px; font-weight:800; color:#666; margin-bottom:10px;">那週是 run 幾號班
-                <input id="shiftCycleNumberInput" type="number" min="1" step="1" inputmode="numeric" style="display:block; width:100%; box-sizing:border-box; margin-top:4px; padding:9px; border:1px solid #ddd; border-radius:8px; font:inherit;">
+                <input id="shiftCycleNumberInput" type="number" min="1" step="1" inputmode="numeric" placeholder="輸入該週實際號碼" style="display:block; width:100%; box-sizing:border-box; margin-top:4px; padding:9px; border:1px solid #ddd; border-radius:8px; font:inherit;">
+                <span id="shiftCycleNumberHint" style="display:block; margin-top:4px; color:#888; font-size:11px; font-weight:500;"></span>
             </label>
             <label style="display:block; font-size:13px; font-weight:800; color:#666; margin-bottom:14px;">目前總共會到幾號
                 <input id="shiftCycleTotalInput" type="number" min="1" max="41" step="1" inputmode="numeric" onchange="updateShiftCycleNumberLimit()" style="display:block; width:100%; box-sizing:border-box; margin-top:4px; padding:9px; border:1px solid #ddd; border-radius:8px; font:inherit;">
@@ -930,7 +931,8 @@
             const weekNumber = getAutoShift(year, month - 1, day).weekNumber;
             const numberInput = document.getElementById('shiftCycleNumberInput');
             numberInput.max = shiftCycleTotal;
-            numberInput.value = weekNumber;
+            numberInput.value = Object.prototype.hasOwnProperty.call(shiftCycleOverrides, weekKey) ? shiftCycleOverrides[weekKey] : '';
+            document.getElementById('shiftCycleNumberHint').innerText = `系統依日期推算為 ${weekNumber} 號；可輸入 1～${shiftCycleTotal}，請填實際 run 號。`;
             document.getElementById('clearShiftCycleOverrideBtn').style.display = Object.prototype.hasOwnProperty.call(shiftCycleOverrides, weekKey) ? 'block' : 'none';
         }
 
@@ -938,6 +940,7 @@
             const value = Number(document.getElementById('shiftCycleTotalInput').value);
             if (Number.isInteger(value) && value >= 1 && value <= shiftPatterns.length) {
                 document.getElementById('shiftCycleNumberInput').max = value;
+                document.getElementById('shiftCycleNumberHint').innerText = `可輸入 1～${value}；請填該週實際 run 號。`;
             }
         }
 
