@@ -1542,10 +1542,10 @@
                             <div style="display:flex; align-items:baseline; gap:8px; min-width:0;"><b style="color:#2d6f9f; font-size:12px;">${item.month}</b><span style="color:#2d6f9f; font-weight:900; white-space:nowrap;">本月實拿 $${takeHome.toLocaleString()}</span></div>
                             <button onclick="deletePayrollRecord('${item.month}')" style="border:none; background:none; color:#aaa; font-size:16px; cursor:pointer;">✕</button>
                         </div>
-                        <div style="display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; color:#777;">
-                            <div style="min-width:0;"><span style="font-size:9px;">實領薪資</span><br><b style="color:#555;">$${net.toLocaleString()}</b></div>
-                            <div style="min-width:0;"><span style="font-size:9px;">其它業內收入</span><br><b style="color:#555;">$${internalIncome.toLocaleString()}</b></div>
-                            <div style="min-width:0;"><span style="font-size:9px;">業外收入</span><br><b style="color:#555;">$${outsideIncome.toLocaleString()}</b></div>
+                        <div style="display:grid; grid-template-columns:1fr 1.3fr 1fr; gap:3px; color:#777; font-size:9px; white-space:nowrap;">
+                            <div>實領薪資 <b style="color:#555;">$${net.toLocaleString()}</b></div>
+                            <div>其它業內收入 <b style="color:#555;">$${internalIncome.toLocaleString()}</b></div>
+                            <div>業外收入 <b style="color:#555;">$${outsideIncome.toLocaleString()}</b></div>
                         </div>
                     </div>`;
                 }).join('')
