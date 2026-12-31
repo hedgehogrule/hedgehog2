@@ -485,7 +485,7 @@
                     <div style="display:flex; gap:6px; margin-top:3px;"><input id="payrollOvertimeAmount" type="number" min="0" placeholder="金額" style="width:82px; min-width:0; padding:8px; border:1px solid #ddd; border-radius:7px; font:inherit;"><input id="payrollOvertimeNote" type="text" maxlength="80" placeholder="備註，例如：國定假日加班" style="flex:1; min-width:0; padding:8px; border:1px solid #ddd; border-radius:7px; font:inherit;"><button onclick="addPayrollOvertimeItem()" style="border:none; border-radius:7px; padding:6px 9px; background:#7a6baf; color:#fff; font-weight:800; cursor:pointer;">新增</button></div><div id="payrollOvertimeItemsList"></div><div id="payrollOvertimeTotal" style="display:none;">$0</div>
                     </div>
                 </details>
-                <div style="font-size:12px; font-weight:900; color:#2d6f9f; grid-column:span 2; order:3; border-top:1px dashed #bdd7ee; padding-top:10px;">其它業內收入
+                <div style="font-size:12px; font-weight:900; color:#2d6f9f; grid-column:span 2; order:3; border-top:1px dashed #bdd7ee; padding-top:10px;">業內津貼
                     <div style="display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:3px; margin-top:5px; font-size:10px; color:#666;">
                         <label>衛福部獎勵<input id="outsideGovNightTotal" type="text" readonly value="$0" style="width:100%; box-sizing:border-box; margin-top:2px; padding:5px 4px; border:1px solid #d8e8d9; border-radius:6px; background:#f3fbf4; color:#278653; font-size:12px; font-weight:900;"></label>
                         <label>夜班津貼<input id="outsideNightAllowanceTotal" type="text" readonly value="$0" style="width:100%; box-sizing:border-box; margin-top:2px; padding:5px 4px; border:1px solid #eee0c4; border-radius:6px; background:#fffaf0; color:#9a6700; font-size:12px; font-weight:900;"></label>
@@ -1545,7 +1545,7 @@
                         </div>
                         <div style="display:grid; grid-template-columns:1fr 1.3fr 1fr; gap:3px; color:#777; font-size:9px; white-space:nowrap;">
                             <div>實領薪資 <b style="color:#555;">$${net.toLocaleString()}</b></div>
-                            <div>其它業內收入 <b style="color:#555;">$${internalIncome.toLocaleString()}</b></div>
+                            <div>業內津貼 <b style="color:#555;">$${internalIncome.toLocaleString()}</b></div>
                             <div>業外收入 <b style="color:#555;">$${outsideIncome.toLocaleString()}</b></div>
                         </div>
                     </div>`;
