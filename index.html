@@ -1251,9 +1251,16 @@
         // ==================== 薪資統計 ====================
         let payrollRecords = [];
         try { payrollRecords = JSON.parse(localStorage.getItem('payrollRecords1')) || []; } catch (e) {}
+        payrollRecords = payrollRecords.map(record => ({
+            ...record,
+            otherItems: Array.isArray(record.otherItems)
+                ? record.otherItems.map(item => ({ ...item, type: item.type === '業內津貼' ? '科/院津貼' : item.type }))
+                : record.otherItems
+        }));
+        localStorage.setItem('payrollRecords1', JSON.stringify(payrollRecords));
         let payrollOtherTypes = ['講師津貼', '三節津貼'];
         try { payrollOtherTypes = JSON.parse(localStorage.getItem('payrollOtherTypes1')) || payrollOtherTypes; } catch (e) {}
-        payrollOtherTypes = [...new Set(payrollOtherTypes.map(type => type === '業內津貼' ? '科/院津貼' : type))];
+        payrollOtherTypes = [...new Set(payrollOtherTypes.map(type => String(type).trim() === '業內津貼' ? '科/院津貼' : String(type).trim()))];
         localStorage.setItem('payrollOtherTypes1', JSON.stringify(payrollOtherTypes));
         let nonPayrollTypes = ['其他業外收入'];
         try { nonPayrollTypes = JSON.parse(localStorage.getItem('nonPayrollTypes1')) || nonPayrollTypes; } catch (e) {}
