@@ -1,4 +1,4 @@
-const CACHE_NAME = 'dream-calendar-v3';
+const CACHE_NAME = 'dream-calendar-v4';
 const APP_SHELL = ['./', './index.html', './manifest.json', './icon-v2.png'];
 
 self.addEventListener('install', event => {
